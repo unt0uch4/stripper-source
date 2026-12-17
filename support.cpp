@@ -29,15 +29,6 @@ Stripper g_Stripper;
 stripper_game_t stripper_game;
 
 #if defined _WIN32
-char *strchrnul(const char *str, int c)
-{
-	while(*str)
-	{
-		if (c == *str) break;
-		str++;
-	}
-	return const_cast<char*>(str);
-}
 #define EXPORT extern "C" __declspec(dllexport)
 #elif defined __GNUC__
 #if __GNUC__ == 4
@@ -71,18 +62,15 @@ parse_map(const char* map, const char* entities)
 		g_Stripper.ApplyFileFilter(path);
 	}
 
-	for (const char* pPart = map; *pPart++ != '\0';)
+	// Only maps/<map>.cfg. The "_" split loading added in 8665d0f also applied
+	// e.g. surf_syria.cfg on surf_syria_again, stacking another map's filters.
+	stripper_game.path_format(path, sizeof(path), "%s/%s/maps/%s.cfg",
+		stripper_game.game_path, stripper_game.stripper_cfg_path, map);
+	fp = fopen(path, "rt");
+	if (fp)
 	{
-		pPart = strchrnul(pPart, '_');
-		stripper_game.path_format(path, sizeof(path), "%s/%s/maps/%.*s.cfg",
-			stripper_game.game_path, stripper_game.stripper_cfg_path, pPart - map, map);
-		fp = fopen(path, "rt");
-
-		if (fp)
-		{
-			fclose(fp);
-			g_Stripper.ApplyFileFilter(path);
-		}
+		fclose(fp);
+		g_Stripper.ApplyFileFilter(path);
 	}
 
 	return g_Stripper.ToString();
